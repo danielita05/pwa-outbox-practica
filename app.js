@@ -16,6 +16,7 @@ if ('serviceWorker' in navigator) {
         }
     });
 
+    // ruta relativa: en github pages '/sw.js' buscaria en la raiz del dominio (404)
     navigator.serviceWorker.register('./sw.js')
         .then((registro) => {
             console.log('SW registrado con scope', registro.scope);
@@ -45,6 +46,7 @@ function formatearHora(fecha) {
     });
 }
 
+// READ: pinta la bandeja con lo que hay en indexeddb (se llama al cargar la pagina)
 function renderizarColaOutbox() {
     return obtenerTodosLosRegistros()
         .then((registros) => {
@@ -61,6 +63,7 @@ function renderizarColaOutbox() {
             registros.forEach((registro) => {
                 const li = document.createElement('li');
 
+                // textContent y no innerHTML para que el texto del usuario no se ejecute como html
                 const titulo = document.createElement('span');
                 titulo.textContent = registro.titulo;
 
@@ -83,6 +86,7 @@ function renderizarColaOutbox() {
         });
 }
 
+// CREATE: primero se intenta enviar; si falla se guarda como pendiente
 function procesarEnvioReporte(datosFormulario) {
     return fetch(ENDPOINT, {
         method: 'POST',
@@ -90,6 +94,7 @@ function procesarEnvioReporte(datosFormulario) {
         body: JSON.stringify(datosFormulario)
     })
         .then((respuesta) => {
+            // fetch solo falla sin red; un 404 o 500 tambien se trata como error
             if (!respuesta.ok) throw new Error('Error HTTP del servidor');
             return respuesta.json();
         })
@@ -100,6 +105,7 @@ function procesarEnvioReporte(datosFormulario) {
                 fechaCreacion: Date.now()
             });
         })
+        // sin red: aqui empieza el patron outbox
         .catch(() => {
             console.warn('[Outbox] Sin conexion, se guarda como pendiente');
 
@@ -110,7 +116,9 @@ function procesarEnvioReporte(datosFormulario) {
             })
                 .then(() => {
                     // si el navegador tiene background sync el sw se encarga del reenvio
+                    // SyncManager existe en chrome/edge/android, no en safari ni firefox
                     if ('serviceWorker' in navigator && 'SyncManager' in window) {
+                        // ready espera a que haya un sw activo; la etiqueta la escucha sw.js
                         return navigator.serviceWorker.ready
                             .then((registro) => {
                                 console.log('[Outbox] Registrando sync-reportes');
@@ -141,6 +149,7 @@ function sincronizarPendientesFallback() {
                 return;
             }
 
+            // filter deja solo los pendientes y map convierte cada uno en una promesa de envio
             const promesasDeEnvio = pendientes.map((item) => {
                 return fetch(ENDPOINT, {
                     method: 'POST',
@@ -153,6 +162,7 @@ function sincronizarPendientesFallback() {
                     });
             });
 
+            // espera todos los envios en paralelo antes de repintar
             return Promise.all(promesasDeEnvio);
         })
         .then(() => {
@@ -164,6 +174,7 @@ function sincronizarPendientesFallback() {
 }
 
 formulario.addEventListener('submit', (e) => {
+    // evita que el formulario recargue la pagina
     e.preventDefault();
 
     const datos = {
@@ -180,6 +191,7 @@ formulario.addEventListener('submit', (e) => {
         });
 });
 
+// DELETE: solo se borran los sincronizados, los pendientes se quedan
 btnPurgar.addEventListener('click', () => {
     obtenerTodosLosRegistros()
         .then((registros) => {

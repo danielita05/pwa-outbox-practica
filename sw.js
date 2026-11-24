@@ -1,5 +1,7 @@
+// el sw no tiene <script>, asi carga las funciones de indexeddb
 importScripts('./db-helper.js');
 
+// al cambiar archivos se sube la version para que se instale el sw nuevo
 const CACHE_STATIC_NAME = 'static-outbox-v3';
 const STATIC_FILES = [
     './',
@@ -19,6 +21,7 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_STATIC_NAME)
             .then((cache) => cache.addAll(STATIC_FILES))
+            // el sw nuevo se activa sin esperar a que se cierren las pestanas
             .then(() => self.skipWaiting())
     );
 });
@@ -36,6 +39,7 @@ self.addEventListener('activate', (event) => {
                     })
                 );
             })
+            // toma control de las pestanas abiertas sin recargar
             .then(() => self.clients.claim())
     );
 });
@@ -54,6 +58,7 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
+// el sw no tiene dom (ni window ni document), por eso avisa a las pestanas con postMessage
 function notificarClientesActualizacion() {
     return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
         .then((clientes) => {
@@ -100,10 +105,12 @@ function sincronizarPendientesSW() {
         });
 }
 
+// el navegador lo dispara cuando vuelve la red, aunque la pestana este cerrada
 self.addEventListener('sync', (event) => {
     console.log('[SW-Sync] Evento sync con etiqueta', event.tag);
 
     if (event.tag === 'sync-reportes') {
+        // waitUntil evita que el navegador apague el sw antes de terminar
         event.waitUntil(
             sincronizarPendientesSW()
                 .catch((error) => {
