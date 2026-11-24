@@ -208,3 +208,9 @@ window.addEventListener('offline', actualizarIndicadorRed);
 
 actualizarIndicadorRed();
 renderizarColaOutbox();
+
+// en safari el evento online no se dispara si la pagina abre ya con red,
+// asi que al cargar se revisan los pendientes que quedaron de antes
+if (!('SyncManager' in window) && navigator.onLine) {
+    sincronizarPendientesFallback();
+}
