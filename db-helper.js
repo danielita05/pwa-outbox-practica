@@ -22,7 +22,7 @@ function abrirDB() {
     });
 }
 
-// CREATE
+// CREATE: inserta un registro nuevo y regresa su id
 function guardarRegistro(datos) {
     return abrirDB().then((db) => {
         // sin este return la promesa terminaria antes de guardar
@@ -83,7 +83,7 @@ function actualizarEstadoRegistro(id, nuevoEstado) {
     });
 }
 
-// DELETE
+// DELETE: borra un registro por su id (lo usa el boton purgar)
 function eliminarRegistro(id) {
     return abrirDB().then((db) => {
         return new Promise((resolve, reject) => {

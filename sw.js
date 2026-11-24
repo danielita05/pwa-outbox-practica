@@ -71,6 +71,8 @@ function notificarClientesActualizacion() {
         });
 }
 
+// motor de sync del sw: lee pendientes de indexeddb, los reenvia, los marca sincronizados y avisa
+// solo corre en navegadores con Background Sync (chrome/edge/android)
 function sincronizarPendientesSW() {
     console.log('[SW-Sync] Revisando transacciones pendientes...');
 

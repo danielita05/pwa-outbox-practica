@@ -26,6 +26,7 @@ if ('serviceWorker' in navigator) {
         });
 }
 
+// cambia el badge a verde o rojo segun navigator.onLine
 function actualizarIndicadorRed() {
     if (navigator.onLine) {
         badgeRed.textContent = 'En Linea';
@@ -36,6 +37,7 @@ function actualizarIndicadorRed() {
     }
 }
 
+// convierte el numero de Date.now() a texto dd/mm hh:mm:ss
 function formatearHora(fecha) {
     return new Date(fecha).toLocaleString('es-MX', {
         day: '2-digit',
@@ -137,6 +139,7 @@ function procesarEnvioReporte(datosFormulario) {
 }
 
 // respaldo para safari y firefox que no tienen SyncManager
+// hace lo mismo que sincronizarPendientesSW pero desde la pagina (necesita la pestana abierta)
 function sincronizarPendientesFallback() {
     console.log('[Outbox] Buscando registros pendientes...');
 
@@ -221,8 +224,11 @@ window.addEventListener('offline', actualizarIndicadorRed);
 actualizarIndicadorRed();
 renderizarColaOutbox();
 
-// en safari el evento online no se dispara si la pagina abre ya con red,
-// asi que al cargar se revisan los pendientes que quedaron de antes
+// al abrir la app en safari/firefox se revisan los pendientes que quedaron de antes:
+// el evento online solo se dispara si la red cambia con la pagina abierta,
+// si la app abre ya con red nunca se dispara y los pendientes se quedarian atorados
+// va aqui y no en el sw porque sin SyncManager no hay evento sync que despierte al sw
+// (ademas window no existe en el sw). !SyncManager evita duplicados en chrome
 if (!('SyncManager' in window) && navigator.onLine) {
     sincronizarPendientesFallback();
 }
